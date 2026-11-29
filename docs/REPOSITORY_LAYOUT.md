@@ -21,3 +21,17 @@ Python CLI, no installer and no capability profiles; see
 
 Add new tool configuration as a file under `.redpill/config/` selected by that
 tool's own environment variable in `.exports`, and keep it presentation-only.
+
+## Files at a glance
+
+| Path | Role |
+| --- | --- |
+| `.bashrc`, `.zshrc`, `.shellrc` | Explicit entry points; resolve the checkout root and activate |
+| `.exports` | `AGENT_DOTFILES_HOME`; applies the CLI settings in `.redpill/config/agent.env` |
+| `.functions` | `agent_git`, `agent_rg` and `agent_head` ([contract](SHELL.md)) |
+| `.redpill/lib/` | Activation preflight and `agent_deactivate` |
+| `.redpill/config/` | Tool configuration files (`agent.env`, `ripgreprc`, opt-in `gitignore_global` and `wgetrc`) |
+| `tests/shell/` | Bashunit contracts run against real Bash and Zsh |
+| `AGENTS.md` | Repository-specific safety and contribution boundary; not a shell startup file |
+| `MEMORY.md` | Reviewed project guidance for contributors; not automatically sourced or installed |
+| `UPSTREAM.md` | Origin and provenance of the adapted dotfiles |

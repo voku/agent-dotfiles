@@ -17,6 +17,20 @@ runs unless you source it.
 There is no `.aliases`: aliases do not expand in non-interactive shells, so
 every helper is a function and behaves the same in Bash and Zsh.
 
+## What you get
+
+| Name | What it does |
+| --- | --- |
+| `agent_git` | Native `git` with no pager, no color and no credential prompt |
+| `agent_rg` | Native ripgrep with host ripgrep config ignored and no color |
+| `agent_head [LINES]` | First N lines (default 100) of stdin, then a `TRUNCATED` notice when lines were left out |
+| `agent_deactivate` | Removes the helpers and exactly the environment variables activation added |
+| `.redpill/config/agent.env` | Per-tool settings (generic, Git, Composer, Node, Python, Rust) that remove progress bars, color, banners, pagers, update nags and prompts |
+
+A setting in `agent.env` takes effect only where the host has not already
+exported that name, so `env` before activation equals `env` after deactivation.
+Settings never hide results, errors, warnings or exit statuses.
+
 ## Activate
 
 ```sh
