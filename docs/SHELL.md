@@ -21,7 +21,7 @@ every helper is a function and behaves the same in Bash and Zsh.
 
 | Name | What it does |
 | --- | --- |
-| `agent_git` | Native `git` with no pager, no color and no credential prompt |
+| `agent_git` | Native `git` with no pager, no color and no terminal credential prompt (`GIT_TERMINAL_PROMPT=0`; a configured `GIT_ASKPASS`, `core.askPass` or credential helper still runs). Host Git config otherwise applies |
 | `agent_rg` | Native ripgrep with host ripgrep config ignored and no color |
 | `agent_head [LINES]` | First N lines (default 100) of stdin, then a `TRUNCATED` notice when lines were left out |
 | `agent_deactivate` | Removes the helpers and exactly the environment variables activation added |

@@ -2,15 +2,16 @@
 
 **Your agent's shell output changes with the host: pagers, colors, progress bars, prompts, and
 `head` cutting results without saying so. Source one reviewed file in a non-interactive Bash or Zsh
-shell and get plain, host-independent tool output instead.**
+shell and get plain tool output with pagers, color and prompts turned off instead.**
 
 You get:
 
 - **No silent truncation.** `agent_head` prints `agent_head: TRUNCATED, showed N of M lines`
   whenever it leaves lines out.
 - **Exact undo.** `agent_deactivate` restores the environment: `env` before activation equals `env`
-  after deactivation. Activation refuses (exit 2, nothing exported) instead of overwriting a name
-  it would own.
+  after deactivation. Activation refuses (exit 2, nothing exported) instead of overwriting a helper
+  name or `AGENT_DOTFILES_HOME`; the bookkeeping variables `AGENT_DOTFILES_EXPORTED` and
+  `AGENT_DOTFILES_FUNCTIONS` are not checked, so a host value for them is lost on deactivation.
 - **Nothing automatic.** Nothing is installed, copied to `$HOME`, or loaded automatically. Native
   tools stay native; settings never hide results, errors, warnings or exit statuses.
 
@@ -51,7 +52,7 @@ nothing exported) if a required file is missing, a name it owns is already defin
 
 | Name | What it does |
 | --- | --- |
-| `agent_git` | Native `git` with no pager, no color and no credential prompt |
+| `agent_git` | Native `git` with no pager, no color and no terminal credential prompt (`GIT_TERMINAL_PROMPT=0`; a configured `GIT_ASKPASS`, `core.askPass` or credential helper still runs). Host Git config otherwise applies |
 | `agent_rg` | Native ripgrep with host ripgrep config ignored and no color |
 | `agent_head [LINES]` | First N lines (default 100) of stdin, then a `TRUNCATED` notice when lines were left out |
 | `agent_deactivate` | Removes the helpers and exactly the environment variables activation added |
