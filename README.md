@@ -1,74 +1,109 @@
 # agent-dotfiles
 
-**Shell dotfiles for coding agents (LLMs), in the layout of
-[voku/dotfiles](https://github.com/voku/dotfiles).**
+**Your agent's shell output changes with the host: pagers, colors, progress bars, prompts, and
+`head` cutting results without saying so. Source one reviewed file in a non-interactive Bash or Zsh
+shell and get plain tool output with pagers, color and prompts turned off instead.**
 
-The source dotfiles are written by a human for a human at an interactive prompt.
-This repository is the same idea for a non-interactive agent shell: the familiar
-`.exports`, `.functions` and `.redpill/` files, but with session settings and
-two thin helpers that keep tool output plain and independent of host
-configuration, plus `agent_head`, which announces truncation. Native tools stay native.
+You get:
 
-Nothing is installed, copied to `$HOME`, or loaded automatically. You source one
-reviewed file in a shell you control, and `agent_deactivate` removes it again.
+- **No silent truncation.** `agent_head` prints `agent_head: TRUNCATED, showed N of M lines`
+  whenever it leaves lines out.
+- **Exact undo.** `agent_deactivate` restores the environment: `env` before activation equals `env`
+  after deactivation. Activation refuses (exit 2, nothing exported) instead of overwriting a helper
+  name or `AGENT_DOTFILES_HOME`; the bookkeeping variables `AGENT_DOTFILES_EXPORTED` and
+  `AGENT_DOTFILES_FUNCTIONS` are not checked, so a host value for them is lost on deactivation.
+- **Nothing automatic.** Nothing is installed, copied to `$HOME`, or loaded automatically. Native
+  tools stay native; settings never hide results, errors, warnings or exit statuses.
+
+> Part of [Agent Loop](https://github.com/voku/agent-loop) — a deterministic, local-first workflow for coding agents: approved Contracts, explicit next actions, evidence before "done". This package owns the explicit, non-interactive shell environment.
+
+It uses the layout of [voku/dotfiles](https://github.com/voku/dotfiles) (`.exports`, `.functions`,
+`.redpill/`), rewritten for an agent shell instead of a human prompt.
+
+## Quickstart
+
+There is no package and no installer. Requirements: Bash or Zsh (`.bashrc` refuses other shells),
+plus `git` and `rg` for `agent_git` and `agent_rg`.
 
 ```sh
+git clone https://github.com/voku/agent-dotfiles.git
 env -u BASH_ENV bash --noprofile --norc      # or: zsh -f
 source /absolute/path/to/agent-dotfiles/.bashrc   # .zshrc in Zsh
 agent_git -C /project status --short
 agent_rg -n -F -- 'function save(' /project
+seq 1 5 | agent_head 3
 agent_deactivate
 ```
 
-## Layout
+Activation is silent. `agent_head` keeps the truncation visible on stdout:
 
-| Path | Role |
-| --- | --- |
-| `.bashrc`, `.zshrc`, `.shellrc` | Explicit entry points; resolve the checkout root and activate |
-| `.exports` | `AGENT_DOTFILES_HOME`; applies the CLI settings in `.redpill/config/agent.env` |
-| `.functions` | `agent_git`, `agent_rg` (native commands insulated from host config) and `agent_head` (announced truncation) ([contract](docs/SHELL.md)) |
-| `.redpill/lib/` | Activation preflight and `agent_deactivate` |
-| `.redpill/config/` | Tool configuration files (`agent.env`, `ripgreprc`, opt-in `gitignore_global`) |
-| `tests/shell/` | Bashunit contracts run against real Bash and Zsh |
-| `AGENTS.md` | Repository-specific safety and contribution boundary; not a shell startup file |
-| `MEMORY.md` | Reviewed project guidance for contributors; not automatically sourced or installed |
-| `UPSTREAM.md` | Origin and provenance of the adapted dotfiles |
-| `docs/` | [Shell contract](docs/SHELL.md), [layout](docs/REPOSITORY_LAYOUT.md), [agent-loop boundary](docs/AGENT_LOOP.md), [decisions](docs/decisions/) |
-
-No progress bars, color, pagers, update nags or prompts: `agent.env` sets the
-per-tool variables (Git, Composer, npm, pip, Cargo, ...) only where the host has
-not, and deactivation removes exactly those. See [docs/SHELL.md](docs/SHELL.md) for the full
-list and how to add one.
-
-## Skills
-
-Skills live in [voku/agent-skills](https://github.com/voku/agent-skills), including
-`coding-simplicity`, `testing-best-practices`, `php-static-analysis`,
-`language-onboarding-authoring` and `project-onboarding`. This repository ships none.
-
-## Product boundary
-
-`agent-dotfiles` owns deterministic, non-interactive shell and environment
-behavior, nothing else ([ADR 0004](docs/decisions/0004-environment-vs-task-strategy.md)).
-Defaults may remove presentation noise and host-config bleed, never change task
-semantics or hide evidence. Task strategy (which search tool, proving a result
-complete, cross-checking, bounding output) is guidance for
-[agent-skills](https://github.com/voku/agent-skills). No helper here claims
-task-level correctness or completeness: `agent_rg` is native ripgrep and
-silently skips NUL-containing files in recursive search. No benefit is claimed
-without the controlled evaluation in [#12](https://github.com/voku/agent-dotfiles/issues/12).
-
-## Boundaries
-
-No startup-file edits, package installs, login-shell changes, global Git
-configuration, daemons, or command shadowing. Task workflow, approvals,
-Learning, Recall and memory belong to [agent-loop](docs/AGENT_LOOP.md).
-
-## Validate
-
-```sh
-bashunit test tests/shell --strict
+```text
+1
+2
+3
+agent_head: TRUNCATED, showed 3 of 5 lines
 ```
 
-MIT licensed; see [CONTRIBUTING](CONTRIBUTING.md), [CODE_OF_CONDUCT](CODE_OF_CONDUCT.md)
-and [SUPPORT](SUPPORT.md). Origin: [UPSTREAM.md](UPSTREAM.md).
+Clear `BASH_ENV` yourself: Bash reads it before any profile runs. Activation refuses (exit 2,
+nothing exported) if a required file is missing, a name it owns is already defined, or
+`AGENT_DOTFILES_HOME` exists. See [docs/SHELL.md](docs/SHELL.md#activate).
+
+## What you get
+
+| Name | What it does |
+| --- | --- |
+| `agent_git` | Native `git` with no pager, no color and no terminal credential prompt (`GIT_TERMINAL_PROMPT=0`; a configured `GIT_ASKPASS`, `core.askPass` or credential helper still runs). Host Git config otherwise applies |
+| `agent_rg` | Native ripgrep with host ripgrep config ignored and no color |
+| `agent_head [LINES]` | First N lines (default 100) of stdin, then a `TRUNCATED` notice when lines were left out |
+| `agent_deactivate` | Removes the helpers and exactly the environment variables activation added |
+| `.redpill/config/agent.env` | Per-tool settings that remove progress bars, color, banners, pagers, update nags and prompts |
+
+No helper claims task-level correctness: `agent_rg` is native ripgrep, and no benefit is claimed
+without the controlled evaluation in [#12](https://github.com/voku/agent-dotfiles/issues/12).
+
+## Documentation
+
+| I want to… | Read |
+| --- | --- |
+| See every setting, the helper contract and what is deliberately not set | [docs/SHELL.md](docs/SHELL.md) |
+| Know what this repository will never do to my machine or my task | [docs/BOUNDARIES.md](docs/BOUNDARIES.md) |
+| Find my way around the files | [docs/REPOSITORY_LAYOUT.md](docs/REPOSITORY_LAYOUT.md) |
+| Move over from voku/dotfiles | [docs/MIGRATION.md](docs/MIGRATION.md) |
+| Use it with agent-loop | [docs/AGENT_LOOP.md](docs/AGENT_LOOP.md) |
+| Check the evaluation and friction log | [docs/EVALUATION.md](docs/EVALUATION.md) |
+| Report a security issue | [docs/SECURITY.md](docs/SECURITY.md) |
+| Read why it is built this way | [docs/decisions/](docs/decisions/), [MEMORY.md](MEMORY.md), [UPSTREAM.md](UPSTREAM.md) |
+| Contribute | [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), [CHANGELOG.md](CHANGELOG.md) |
+| Browse all docs | [docs/README.md](docs/README.md) |
+
+## Part of the Agent Loop toolchain
+
+Each package owns one concern and can be used on its own. [`voku/agent-loop`](https://github.com/voku/agent-loop) composes them into one governed workflow.
+
+| Package | Owns |
+| --- | --- |
+| [agent-loop](https://github.com/voku/agent-loop) | Task Contracts, lifecycle, next actions, validation and review gates |
+| [agent-kanban](https://github.com/voku/agent-kanban) | Git-native Markdown board and card semantics |
+| [agent-session](https://github.com/voku/agent-session) | Per-task working memory, decisions and checkpoints |
+| [agent-map](https://github.com/voku/agent-map) | Read-only repository symbol maps and typed edit plans |
+| [agent-edit](https://github.com/voku/agent-edit) | Transactional, verified application of edit plans |
+| [agent-graph](https://github.com/voku/agent-graph) | Deterministic SQLite graph index and runtime |
+| [agent-recall-compiler](https://github.com/voku/agent-recall-compiler) | Bounded task context (Recall) and prompt recipes |
+| [agent-learning](https://github.com/voku/agent-learning) | Reviewable findings, proposals and durable guidance |
+| [agent-skills](https://github.com/voku/agent-skills) | Portable engineering skills for coding agents |
+| [agent-ui](https://github.com/voku/agent-ui) | Local server-rendered control plane for humans |
+| [agent-decision](https://github.com/voku/agent-decision) | Experimental bounded, advisory-only decision helper |
+| **[agent-dotfiles](https://github.com/voku/agent-dotfiles)** | Shell dotfiles for non-interactive agent shells |
+
+## Development
+
+```sh
+bashunit test tests/shell --strict   # Bashunit 0.50.1; needs bash, zsh, git, rg
+```
+
+CI additionally runs ShellCheck, `bash -n` / `zsh -n` syntax checks and the container runner; see
+[CONTRIBUTING.md](CONTRIBUTING.md) and [`.github/workflows/test.yml`](.github/workflows/test.yml).
+
+## License
+
+[MIT](LICENSE). See also [CODE_OF_CONDUCT](CODE_OF_CONDUCT.md) and [SUPPORT](SUPPORT.md).
